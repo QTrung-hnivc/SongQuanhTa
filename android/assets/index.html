@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sóng Quanh Ta</title>
+<meta name="claude:search" content="Ứng dụng tra cứu công nghệ kết nối không dây Wi-Fi 6, Bluetooth, NFC, 4G, 5G và ghi đánh giá chất lượng mạng theo khu vực, có tìm kiếm và phân loại.">
+<style>
+:root{color-scheme:light;--bg:#eef3f6;--card:#fff;--ink:#102a3a;--mut:#546b7a;--line:#d3dfe6;--ac:#00677f;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1a23;--card:#142734;--ink:#e6f1f6;--mut:#9bb3c1;--line:#294150;--ac:#5fd0e6;--on:#062029}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1a23;--card:#142734;--ink:#e6f1f6;--mut:#9bb3c1;--line:#294150;--ac:#5fd0e6;--on:#062029}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:16px}h1{margin:4px 0 12px;font-size:26px}h2{font-size:18px;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 12px}
+input,select,textarea{width:100%}label{display:block;margin-bottom:8px}
+button[aria-pressed=true],.go{background:var(--ac);color:var(--on);border-color:var(--ac)}
+article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+small{color:var(--mut)}dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 0}dt{color:var(--mut)}dd{margin:0}
+.st{color:var(--ac);letter-spacing:2px}
+</style></head><body><main>
+<h1>📶 Sóng Quanh Ta</h1>
+<div class="row" id="tabs"><button data-t="tech" aria-pressed="true">Tra cứu</button><button data-t="note" aria-pressed="false">Đánh giá mạng</button></div>
+<div class="row"><input id="q" type="search" placeholder="Tìm kiếm…" aria-label="Tìm kiếm"></div>
+<div class="row" id="cats"></div>
+<form id="f" hidden><article>
+<label>Khu vực<input id="area" required placeholder="VD: Thư viện tầng 2"></label>
+<label>Loại mạng<select id="net"><option>Wi-Fi</option><option>4G</option><option>5G</option><option>Bluetooth</option></select></label>
+<label>Chất lượng<select id="star"><option value="5">5 – Rất tốt</option><option value="4">4 – Tốt</option><option value="3">3 – Tạm ổn</option><option value="2">2 – Yếu</option><option value="1">1 – Rất yếu</option></select></label>
+<label>Tốc độ tải xuống (Mbps, không bắt buộc)<input id="spd" type="number" min="0" step="any"></label>
+<label>Ghi chú<textarea id="memo" rows="2"></textarea></label>
+<button class="go">Lưu đánh giá</button> <small id="msg" role="status"></small>
+</article></form>
+<div id="sv" hidden><label>Địa chỉ máy chủ<input id="url" type="url" placeholder="https://ten-app.onrender.com"></label><p><small id="st" role="status"></small></p></div>
+<div id="list"></div>
+</main><script>
+const T=[
+['Wi-Fi 6','Mạng cục bộ','IEEE 802.11ax','2,4 và 5 GHz (6E thêm 6 GHz)','Tối đa lý thuyết 9,6 Gbps','Trong nhà, vài chục mét','Phục vụ tốt nơi đông thiết bị nhờ OFDMA, MU-MIMO'],
+['Bluetooth 5','Tầm ngắn','Bluetooth SIG','2,4 GHz','LE tối đa 2 Mbps','Thường khoảng 10 m, có thể xa hơn','Tai nghe, đồng hồ, cảm biến; tiết kiệm pin'],
+['NFC','Tầm ngắn','ISO/IEC 18092','13,56 MHz','106–424 kbps','Vài cm','Thanh toán chạm, thẻ ra vào'],
+['4G LTE-A','Di động','3GPP','Băng tần được cấp phép','Đỉnh lý thuyết khoảng 1 Gbps','Vài km mỗi trạm','Phủ sóng rộng, xem video, gọi VoLTE'],
+['5G','Di động','3GPP NR','Dưới 6 GHz và mmWave','Mục tiêu đỉnh 20 Gbps','mmWave chỉ vài trăm mét','Độ trễ thấp, IoT, nhà máy thông minh']];
+const K=['Khu vực','Loại mạng','Tần số','Tốc độ','Tầm phủ','Ứng dụng'];
+const $=id=>document.getElementById(id);
+let tab='tech',cat='Tất cả',notes=[];
+try{notes=JSON.parse(localStorage.getItem('notes'))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem('notes',JSON.stringify(notes));return true}catch(e){return false}};
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
+const el=(t,x,p)=>{const e=document.createElement(t);e.textContent=x;p&&p.append(e);return e};
+function draw(){
+ const cats=['Tất cả',...(tab=='tech'?['Mạng cục bộ','Tầm ngắn','Di động']:['Wi-Fi','4G','5G','Bluetooth'])];
+ $('cats').replaceChildren(...cats.map(c=>{const b=el('button',c);b.setAttribute('aria-pressed',c==cat);b.onclick=()=>{cat=c;draw()};return b}));
+ $('f').hidden=$('sv').hidden=tab!='note';
+ const q=norm($('q').value),L=$('list');L.replaceChildren();
+ if(tab=='tech'){
+  T.filter(t=>(cat=='Tất cả'||t[1]==cat)&&norm(t.join(' ')).includes(q)).forEach(t=>{
+   const a=el('article','',L);el('h2',t[0],a);el('small',t[1],a);const d=el('dl','',a);
+   ['Chuẩn','Tần số','Tốc độ','Tầm phủ','Ứng dụng'].forEach((k,i)=>{el('dt',k,d);el('dd',t[i+2],d)})});
+ }else{
+  notes.filter(n=>(cat=='Tất cả'||n.net==cat)&&norm(n.area+' '+n.net+' '+n.memo).includes(q)).forEach(n=>{
+   const a=el('article','',L);el('h2',n.area,a);
+   el('div','★'.repeat(n.star)+'☆'.repeat(5-n.star),a).className='st';
+   el('small',[n.net,n.spd&&n.spd+' Mbps',n.date].filter(Boolean).join(', '),a);el('p',n.memo,a);
+   const b=el('button','Xóa',a);b.type='button';let armed=false;
+   b.onclick=()=>{if(!armed){armed=true;b.textContent='Bấm lần nữa để xóa';return}api('/api/notes/'+n.id,{method:'DELETE'})}});
+ }
+ if(!L.children.length)el('p',tab=='note'&&!notes.length?'Chưa có đánh giá. Điền mẫu phía trên để thêm khu vực đầu tiên.':'Không có kết quả phù hợp.',L);
+}
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;tab=t;cat='Tất cả';$('q').value='';[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));draw()};
+$('q').oninput=draw;
+$('f').onsubmit=e=>{e.preventDefault();if(!$('area').value.trim())return;
+ api('/api/notes',{method:'POST',body:JSON.stringify({area:$('area').value.trim(),net:$('net').value,star:+$('star').value,spd:$('spd').value,memo:$('memo').value,date:new Date().toLocaleDateString('vi-VN')})}).then(ok=>{if(ok){$('f').reset();cat='Tất cả';draw()}$('msg').textContent=ok?'Đã lưu':'Chưa lưu được, kiểm tra máy chủ'})};
+const local=location.protocol=='file:';
+try{$('url').value=localStorage.getItem('url')||''}catch(e){}
+$('url').hidden=$('url').parentElement.hidden=!local;
+const base=()=>local?$('url').value.trim().replace(/\/+$/,''):'';
+async function api(path,opt){
+ try{
+  if(local&&!base())throw 0;
+  const r=await fetch(base()+path,opt);if(!r.ok)throw 0;
+  if(opt)return await api('/api/notes');
+  notes=await r.json();save();$('st').textContent='Đã đồng bộ với máy chủ';draw();return true;
+ }catch(e){$('st').textContent='Chưa kết nối máy chủ (máy chủ miễn phí có thể cần chờ khoảng 1 phút)';return false}
+}
+$('url').onchange=()=>{try{localStorage.setItem('url',$('url').value)}catch(e){}api('/api/notes')};
+$('tabs').addEventListener('click',()=>{if(tab=='note')api('/api/notes')});
+draw();api('/api/notes');
+</script></body></html>
